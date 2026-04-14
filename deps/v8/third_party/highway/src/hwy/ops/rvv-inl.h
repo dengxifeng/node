@@ -2458,7 +2458,7 @@ HWY_RVV_FOREACH_U64(HWY_RVV_DEMOTE, DemoteTo, nclipu_wx_, _DEMOTE_VIRT)
       HWY_RVV_D(uint, SEWH, N, SHIFT - 1) dn, HWY_RVV_V(int, SEW, LMUL) v) {   \
     const HWY_RVV_D(uint, SEW, N, SHIFT) du;                                   \
     /* First clamp negative numbers to zero to match x86 packus. */            \
-    return DemoteTo(dn, BitCast(du, detail::MaxS(v, 0)));                      \
+    return DemoteTo(dn, BitCast(du, detail::MaxS(v, HWY_RVV_T(int, SEW)(0)))); \
   }
 HWY_RVV_FOREACH_I64(HWY_RVV_DEMOTE_I_TO_U, DemoteTo, _, _DEMOTE_VIRT)
 HWY_RVV_FOREACH_I32(HWY_RVV_DEMOTE_I_TO_U, DemoteTo, _, _DEMOTE_VIRT)
@@ -2732,7 +2732,7 @@ template <size_t N>
 HWY_API vuint32m4_t TruncateTo(Simd<uint32_t, N, 2> d,
                                const VFromD<Simd<uint64_t, N, 3>> v) {
   const size_t avl = Lanes(d);
-  const vuint64m8_t v1 = __riscv_vand(v, 0xFFFFFFFFu, avl);
+  const vuint64m8_t v1 = __riscv_vand(v, uint64_t(0xFFFFFFFFu), avl);
   return __riscv_vnclipu_wx_u32m4(v1, 0,
                                   HWY_RVV_INSERT_VXRM(__RISCV_VXRM_RDN, avl));
 }
