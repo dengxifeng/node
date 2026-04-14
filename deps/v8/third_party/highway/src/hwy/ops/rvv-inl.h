@@ -1788,7 +1788,7 @@ HWY_RVV_FOREACH_F(HWY_RVV_IF_THEN_ZERO_ELSE, IfThenZeroElse, fmerge_vfm, _ALL)
 // ------------------------------ MaskFromVec
 template <class V>
 HWY_API MFromD<DFromV<V>> MaskFromVec(const V v) {
-  return detail::NeS(v, 0);
+  return detail::NeS(v, static_cast<TFromV<V>>(0));
 }
 
 // ------------------------------ IsNegative (MFromD)
