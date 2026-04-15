@@ -177,6 +177,23 @@ PVOID old_vectored_exception_handler;
 struct V8Platform v8_platform;
 }  // namespace per_process
 
+#if NODE_USE_V8_WASM_TRAP_HANDLER && defined(__riscv) && __riscv_xlen == 64
+static bool IsRiscv64Sv39() {
+  FILE* fp = fopen("/proc/cpuinfo", "r");
+  if (fp == nullptr) return false;
+  bool sv39 = false;
+  char line[256];
+  while (fgets(line, sizeof(line), fp) != nullptr) {
+    if (strncmp(line, "mmu", 3) == 0 && strstr(line, "sv39") != nullptr) {
+      sv39 = true;
+      break;
+    }
+  }
+  fclose(fp);
+  return sv39;
+}
+#endif
+
 // The section in the OpenSSL configuration file to be loaded.
 const char* conf_section_name = STRINGIFY(NODE_OPENSSL_CONF_NAME);
 
@@ -1247,6 +1264,15 @@ InitializeOncePerProcessInternal(const std::vector<std::string>& args,
 #if NODE_USE_V8_WASM_TRAP_HANDLER
   bool use_wasm_trap_handler =
       !per_process::cli_options->disable_wasm_trap_handler;
+#if defined(__riscv) && __riscv_xlen == 64
+  // On riscv64 sv39 platforms, user-space virtual address space is only
+  // ~256 GiB. V8's Wasm trap handler reserves 8 GiB guard regions per
+  // Wasm memory instance, which quickly exhausts VA under concurrent
+  // workers (e.g. bench-it with Piscina). Disable trap handler on sv39.
+  if (use_wasm_trap_handler && IsRiscv64Sv39()) {
+    use_wasm_trap_handler = false;
+  }
+#endif
   if (!(flags & ProcessInitializationFlags::kNoDefaultSignalHandling) &&
       use_wasm_trap_handler) {
 #if defined(_WIN32)
